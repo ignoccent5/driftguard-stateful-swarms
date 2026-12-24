@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriftGuard — Stateful Filing Diff Engine</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131a2a;
+      --border: #25304a;
+      --text: #e6ecf8;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --high: #f87171;
+      --med: #fbbf24;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px;
+    }
+    .badge {
+      display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent);
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 8px;
+    }
+    h1 { margin: 0; font-size: 28px; letter-spacing: -0.02em; }
+    .subtitle { margin: 6px 0 0; color: var(--muted); max-width: 680px; }
+    .btn {
+      display: inline-block; text-decoration: none; color: var(--bg); background: var(--accent);
+      font-weight: 600; padding: 9px 14px; border-radius: 8px; font-size: 14px; border: none; cursor: pointer;
+    }
+    .btn-ghost {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+    }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 26px; font-weight: 700; margin-top: 4px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .tab {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600;
+    }
+    .tab.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .section { display: none; }
+    .section.active { display: block; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pill {
+      padding: 6px 12px; font-size: 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .pill.active { background: rgba(56,189,248,0.16); color: var(--accent); border-color: var(--accent); }
+    .drift-item {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .drift-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .sev-high { color: var(--high); font-weight: 700; font-size: 12px; }
+    .sev-med { color: var(--med); font-weight: 700; font-size: 12px; }
+    .diff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .diff-box {
+      background: #0d1320; border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 14px;
+    }
+    .diff-box strong { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+    .meta { margin-top: 10px; font-size: 13px; color: var(--muted); }
+    code { background: #0d1320; border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; font-size: 12px; }
+    textarea {
+      width: 100%; min-height: 110px; background: #0d1320; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: inherit; font-size: 14px;
+    }
+    pre {
+      background: #0d1320; border: 1px solid var(--border); border-radius: 10px;
+      padding: 14px; overflow-x: auto; font-size: 13px; color: #cbd5e1;
+    }
+    footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">Built on Irys Stateful Swarms &amp; Blackboard MCP</span>
+        <h1>DriftGuard</h1>
+        <p class="subtitle">
+          Stateful multi-quarter filing diff engine that turns sequential earnings disclosures into an auditable, provenance-tracked change log.
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn" href="https://github.com/ignoccent5/driftguard-stateful-swarms" target="_blank" rel="noopener">View GitHub Repo</a>
+        <a class="btn btn-ghost" href="https://github.com/dl1683/irys-stateful-swarms" target="_blank" rel="noopener">Irys Stateful Swarms</a>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="card">
+        <div class="stat-label">Filings Tracked (Sample)</div>
+        <div class="stat-value">6 Quarters</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Drift Events Flagged</div>
+        <div class="stat-value" id="stat-events">4</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">State Architecture</div>
+        <div class="stat-value" style="color:var(--ok);">JSON Blackboard</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Database Required</div>
+        <div class="stat-value">None ($0)</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="report">Drift Report (Q1–Q6)</button>
+      <button class="tab" data-tab="sandbox">Live Drift Checker</button>
+      <button class="tab" data-tab="blackboard">Blackboard JSON State</button>
+    </div>
+
+    <section id="report" class="section active">
+      <div class="filters" id="category-filters"></div>
+      <div id="drift-list"></div>
+    </section>
+
+    <section id="sandbox" class="section">
+      <div class="card">
+        <h3 style="margin-top:0;">Interactive Guidance Drift Checker</h3>
+        <p style="color:var(--muted);font-size:14px;margin-top:-6px;">
+          Paste wording from a previous quarter and a current quarter to detect newly added hedging language, dropped commitments, or conditional shifts.
+        </p>
+        <div class="diff-grid">
+          <div>
+            <label for="prev-text" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Previous Quarter Wording</label>
+            <textarea id="prev-text">Operating margins are expected to expand steadily through FY27, and we remain on track to deliver 18% EBITDA margin.</textarea>
+          </div>
+          <div>
+            <label for="curr-text" style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Current Quarter Wording</label>
+            <textarea id="curr-text">Operating margins may remain pressured depending on macro conditions and input cost volatility, subject to regulatory changes.</textarea>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn" id="run-diff-btn">Analyze Drift</button>
+        </div>
+        <div id="diff-output" class="diff-box" style="margin-top:14px;display:none;"></div>
+      </div>
+    </section>
+
+    <section id="blackboard" class="section">
+      <div class="card">
+        <h3 style="margin-top:0;">Persisted <code>.blackboard/</code> State Snapshot (Illustrative Schema)</h3>
+        <p style="color:var(--muted);font-size:14px;margin-top:-6px;">
+          Every observation and contradiction stays linked across sessions using typed relationship edges from <code>irys-stateful-swarms</code>.
+        </p>
+        <pre id="json-preview"></pre>
+      </div>
+    </section>
+
+    <footer>
+      DriftGuard · Challenge 02 submission for <strong>IRYS Prove &amp; Build</strong> (<code>#ProveItWithIRYS</code>) · MIT License.
+      Sample entries shown for interactive demo purposes; replace with verified filing excerpts from your run.
+    </footer>
+  </div>
+
+  <script>
+    const DRIFT_EVENTS = [
+      {
+        id: "DRIFT-01",
+        category: "Softened Guidance",
+        severity: "High",
+        title: "Margin Guidance Shifted to Conditional",
+        prevLabel: "Q3 FY26 Filing — Outlook",
+        prev: "Operating margins are expected to expand steadily through FY27.",
+        currLabel: "Q4 FY26 Filing — Outlook",
+        curr: "Operating margins may remain pressured depending on input cost volatility.",
+        edge: "contradicts_entries",
+        note: "Shifts from base-case expansion to conditional defense without altering headline revenue targets."
+      },
+      {
+        id: "DRIFT-02",
+        category: "New Risk Hedges",
+        severity: "High",
+        title: "New Supply-Chain & Tariff Caveat Inserted",
+        prevLabel: "Q2 FY26 Filing — Risk Factors",
+        prev: "Component sourcing remains diversified across regional suppliers with minimal disruption risk.",
+        currLabel: "Q3 FY26 Filing — Risk Factors",
+        curr: "Recent tariff adjustments and cross-border logistics delays may adversely affect gross margins.",
+        edge: "supersedes_entries",
+        note: "Introduces a material external cost vector absent from prior-quarter risk language."
+      },
+      {
+        id: "DRIFT-03",
+        category: "Omitted Commitments",
+        severity: "Medium",
+        title: "Prior Capex Efficiency Milestone Dropped",
+        prevLabel: "Q1 FY26 Shareholder Letter",
+        prev: "On track to reduce infrastructure spend as a percentage of revenue by 250 bps by year-end.",
+        currLabel: "Q4 FY26 Shareholder Letter",
+        curr: "No mention of the 250 bps infrastructure spend reduction target.",
+        edge: "addresses_signals",
+        note: "Silent omission of a quantified KPI commitment across consecutive letters."
+      },
+      {
+        id: "DRIFT-04",
+        category: "Cross-Document Gaps",
+        severity: "Medium",
+        title: "Earnings Call Tone Diverges from Formal Filing",
+        prevLabel: "Q4 FY26 Earnings Transcript",
+        prev: "Customer demand across enterprise segments remains resilient and broad-based.",
+        currLabel: "Q4 FY26 Filing — MD&A",
+        curr: "Extended sales cycles and budget scrutiny were observed in large enterprise renewals.",
+        edge: "contradicts_entries",
+        note: "Narrative optimism on the call contrasts with cautious formal disclosure language."
+      }
+    ];
+
+    const BLACKBOARD_SAMPLE = {
+      schema_version: "1.0",
+      task: "guidance_drift_q1_q6",
+      signals: [
+        { id: "sig_01", question: "Identify softened margin or revenue guidance across Q1–Q6.", status: "addressed" },
+        { id: "sig_02", question: "Flag newly introduced regulatory, tariff, or FX risk clauses.", status: "addressed" }
+      ],
+      entries: DRIFT_EVENTS.map(e => ({
+        id: e.id,
+        type: "observation",
+        category: e.category,
+        severity: e.severity,
+        relationship: e.edge,
+        source_prev: e.prevLabel,
+        source_curr: e.currLabel,
+        summary: e.note
+      }))
+    };
+
+    const categories = ["All", ...new Set(DRIFT_EVENTS.map(e => e.category))];
+    let activeCategory = "All";
+
+    function renderFilters() {
+      const el = document.getElementById("category-filters");
+      el.innerHTML = categories.map(cat =>
+        `<button class="pill ${cat === activeCategory ? "active" : ""}" data-cat="${cat}">${cat}</button>`
+      ).join("");
+      el.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.dataset.cat;
+          renderFilters();
+          renderDriftList();
+        });
+      });
+    }
+
+    function renderDriftList() {
+      const el = document.getElementById("drift-list");
+      const items = activeCategory === "All"
+        ? DRIFT_EVENTS
+        : DRIFT_EVENTS.filter(e => e.category === activeCategory);
+      el.innerHTML = items.map(e => `
+        <div class="drift-item">
+          <div class="drift-head">
+            <div><strong>${e.id} · ${e.title}</strong> <span style="color:var(--muted);font-size:13px;">(${e.category})</span></div>
+            <div class="${e.severity === "High" ? "sev-high" : "sev-med"}">${e.severity.toUpperCase()} SEVERITY</div>
+          </div>
+          <div class="diff-grid">
+            <div class="diff-box"><strong>Previous · ${e.prevLabel}</strong>${e.prev}</div>
+            <div class="diff-box"><strong>Current · ${e.currLabel}</strong>${e.curr}</div>
+          </div>
+          <div class="meta">Relation: <code>${e.edge}</code> — ${e.note}</div>
+        </div>
+      `).join("");
+    }
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.add("active");
+      });
+    });
+
+    const HEDGE_WORDS = ["may", "might", "could", "depending", "subject to", "volatility", "pressured", "uncertain", "risk", "regulatory", "macro", "adverse"];
+    document.getElementById("run-diff-btn").addEventListener("click", () => {
+      const prev = document.getElementById("prev-text").value.toLowerCase();
+      const curr = document.getElementById("curr-text").value.toLowerCase();
+      const addedHedges = HEDGE_WORDS.filter(w => curr.includes(w) && !prev.includes(w));
+      const droppedNumbers = (prev.match(/\b\d+(\.\d+)?%?\b/g) || []).filter(n => !curr.includes(n));
+      const out = document.getElementById("diff-output");
+      out.style.display = "block";
+      out.innerHTML = `
+        <strong>Drift Scan Result</strong>
+        <div style="margin-bottom:6px;">
+          <b>Newly Added Hedge Terms (${addedHedges.length}):</b>
+          ${addedHedges.length ? addedHedges.map(w => `<code>${w}</code>`).join(" ") : "None detected"}
+        </div>
+        <div>
+          <b>Dropped Numeric Targets (${droppedNumbers.length}):</b>
+          ${droppedNumbers.length ? droppedNumbers.map(n => `<code>${n}</code>`).join(" ") : "None detected"}
+        </div>
+      `;
+    });
+
+    renderFilters();
+    renderDriftList();
+    document.getElementById("json-preview").textContent = JSON.stringify(BLACKBOARD_SAMPLE, null, 2);
+  </script>
+</body>
+</html>
