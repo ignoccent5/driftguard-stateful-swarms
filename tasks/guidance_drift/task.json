@@ -1,0 +1,17 @@
+{
+  "task_id": "guidance_drift_q1_q6",
+  "title": "The Guidance Drift Index — Multi-Quarter Filing Diff",
+  "description": "Compare sequential corporate filings and transcripts to surface softened guidance, new risk hedges, omitted commitments, and cross-document contradictions with exact source provenance.",
+  "signals": [
+    "Identify every statement where margin, revenue, or demand guidance shifted from definitive to conditional phrasing.",
+    "Flag newly inserted regulatory, tariff, FX, or supply-chain risk caveats not present in the prior quarter.",
+    "Surface quantified KPIs or milestones mentioned in earlier quarters that disappear without explanation.",
+    "Cross-check earnings call narrative tone against formal MD&A and risk-factor sections."
+  ],
+  "relationship_types": [
+    "supports_entries",
+    "contradicts_entries",
+    "supersedes_entries",
+    "addresses_signals"
+  ]
+}
